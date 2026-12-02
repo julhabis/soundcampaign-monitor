@@ -1,4 +1,3 @@
-
 import fs from "node:fs";
 import { isDeepStrictEqual } from "node:util";
 import sodium from "libsodium-wrappers";
@@ -199,16 +198,17 @@ try {
     }
   }
 
-  // Check the expected API filters.
+  // Match the current Tracks Feed request. SoundCampaign no longer sends
+  // hideAiGenerated=false on every deployment, so that parameter is optional.
   function isExpectedAvailableReviews(response) {
     try {
       const url = new URL(response.url());
 
       return (
+        response.request().method() === "GET" &&
         isAvailableReviewsEndpoint(response.url()) &&
         url.searchParams.get("filter") === "without_past_matches" &&
-        url.searchParams.getAll("sortBy[]").includes("startDate.ASC") &&
-        url.searchParams.get("hideAiGenerated") === "false"
+        url.searchParams.getAll("sortBy[]").includes("startDate.ASC")
       );
     } catch {
       return false;
@@ -397,14 +397,15 @@ try {
     `SoundCampaign response received: HTTP ${response.status()}`
   );
 
-  // Validate the expected API parameters.
+  // Validate the parameters that identify the available-submissions feed.
+  // hideAiGenerated is intentionally not required because SoundCampaign may
+  // omit it from the request URL.
   if (
     observedUrl.searchParams.get("filter") !== "without_past_matches" ||
-    !observedUrl.searchParams.getAll("sortBy[]").includes("startDate.ASC") ||
-    observedUrl.searchParams.get("hideAiGenerated") !== "false"
+    !observedUrl.searchParams.getAll("sortBy[]").includes("startDate.ASC")
   ) {
     throw new Error(
-      "SoundCampaign API parameters have changed unexpectedly."
+      "SoundCampaign available-reviews API parameters have changed unexpectedly."
     );
   }
 
